@@ -22,6 +22,16 @@ S-Lab, Nanyang Technological University
 
 ![AnyBokeh Framework](media/framework.jpg)
 
+## 📢 News
+
+> [!IMPORTANT]
+> **[2026-12-26] Two Stage 2 bugs are fixed. Please `git pull` the latest version.** The checkpoints are unchanged, so there is **no need to download them again**.
+>
+> - **Fixed washed-out, low-contrast results.** The masked area of the Stage 2 input was filled with gray at inference but with black in training. Inference now uses **black**, the same as training. If you call `FluxFillPipeline` in your own code, add `use_black_fill(pipe)` from `utils.py`.
+> - **Fixed the black border around output images.** The outermost pixels had zero weight when tiles were blended, so they turned black. They now keep the **colors predicted by the model**.
+>
+> The results in the paper were measured before these fixes.
+
 ## 📋 TODO
 
 - [x] Release inference code and pretrained checkpoints

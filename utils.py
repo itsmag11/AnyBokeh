@@ -142,13 +142,14 @@ def get_tile_offsets(canvas_size, tile_size):
 def blend_tiles(tiles, offsets, canvas_size, tile_size):
     """Merge overlapping tiles with a 2D Hanning window."""
     w, h = canvas_size
-    window = np.outer(np.hanning(tile_size), np.hanning(tile_size)).astype(np.float32)[..., None]
+    # np.hanning is 0 at both ends. Without a floor, the outermost pixels, covered by one tile only, turn black.
+    window = np.maximum(np.outer(np.hanning(tile_size), np.hanning(tile_size)), 1e-6).astype(np.float32)[..., None]
     canvas = np.zeros((h, w, 3), dtype=np.float32)
     weights = np.zeros((h, w, 1), dtype=np.float32)
     for tile, (x, y) in zip(tiles, offsets):
         canvas[y:y + tile_size, x:x + tile_size] += tile.astype(np.float32) * window
         weights[y:y + tile_size, x:x + tile_size] += window
-    return np.clip(canvas / np.maximum(weights, 1e-6), 0, 255).astype(np.uint8)
+    return np.clip(canvas / weights, 0, 255).astype(np.uint8)
 
 
 def upsample_to_min_size(image, coc, target_coc, min_size):
@@ -224,6 +225,23 @@ def load_pipeline(pretrained_model_name_or_path):
         torch_dtype=torch.bfloat16,
     )
     return pipe.to("cuda")
+
+
+def use_black_fill(pipe):
+    """Fill the masked area of the condition image with black (-1), as in training.
+
+    FluxFillPipeline multiplies the normalized image by (1 - mask), which fills it with mid-gray (0) and makes
+    the stage 2 output look washed out.
+    """
+    if not getattr(pipe, "_black_fill", False):
+        prepare_mask_latents = pipe.prepare_mask_latents
+
+        def prepare_black_filled(mask, masked_image, *args, **kwargs):
+            return prepare_mask_latents(mask, masked_image - mask.to(masked_image), *args, **kwargs)
+
+        pipe.prepare_mask_latents = prepare_black_filled
+        pipe._black_fill = True
+    return pipe
 
 
 def load_prompt_embeds(checkpoint_dir, stage):

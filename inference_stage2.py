@@ -20,6 +20,7 @@ from utils import (
     prepare_stage2_inputs,
     resize_map,
     upsample_to_min_size,
+    use_black_fill,
 )
 
 
@@ -53,6 +54,7 @@ def render_bokeh(
     if not (0 <= focus_xy[0] < w and 0 <= focus_xy[1] < h):
         raise ValueError(f"Focus point {tuple(focus_xy)} is outside the {w}x{h} image.")
 
+    use_black_fill(pipe)
     target_coc = compute_target_coc(coc, disp, focus_xy, bokeh_scale)
     prompt_embeds, pooled_prompt_embeds = load_prompt_embeds(prompt_embeds_dir, "stage2")
 

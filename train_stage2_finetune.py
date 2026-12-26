@@ -31,6 +31,7 @@ from utils import (
     pack_mask,
     prune_checkpoints,
     stage2_training_tensors,
+    use_black_fill,
 )
 
 logger = get_logger(__name__)
@@ -155,6 +156,7 @@ def log_validation(transformer, accelerator, weight_dtype, args, prompt_embeds, 
         torch_dtype=weight_dtype,
     ).to(accelerator.device)
     pipe.set_progress_bar_config(disable=True)
+    use_black_fill(pipe)
     count = min(args.num_validation_images, len(dataset))
     images = []
     for index in random.sample(range(len(dataset)), count):
